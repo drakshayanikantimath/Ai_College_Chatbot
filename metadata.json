@@ -1,0 +1,6 @@
+{
+  "name": "VTU CampusAssist — AI College Enquiry Chatbot",
+  "description": "AI-based college enquiry chatbot for VTU-affiliated engineering colleges powered by TF-IDF, Cosine Similarity NLP, and an admin FAQ dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
