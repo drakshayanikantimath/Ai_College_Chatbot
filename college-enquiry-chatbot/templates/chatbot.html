@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-College AI Chatbot — VTU Belagavi</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">VTU Multi-College AI Chatbot</a>
+      <nav class="nav-links">
+        <a href="/colleges">College Directory</a>
+        <a href="/student/login">Student Portal</a>
+        <a href="/admin/login">Admin Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <label for="college-select"><strong>Select College Context:</strong></label>
+      <select id="college-select" style="margin-top:8px;">
+        <option value="">General VTU Academic Regulations (All Colleges)</option>
+        {% for c in colleges %}
+        <option value="{{ c.id }}" {% if selected_college and selected_college.id == c.id %}selected{% endif %}>{{ c.name }} ({{ c.district }})</option>
+        {% endfor %}
+      </select>
+    </section>
+
+    <section class="card chat-window">
+      <div id="chat-messages" class="chat-messages">
+        <div class="msg-row bot">
+          <div class="bubble bot-bubble">
+            <p style="margin:0;">Select a college above and ask about courses, departments, admissions, fees, facilities, or VTU academic regulations.</p>
+          </div>
+        </div>
+      </div>
+      <form id="chat-form" class="chat-input-bar">
+        <input id="user-input" type="text" placeholder="Ask about your selected college or VTU academics..." required />
+        <button class="btn-primary" type="submit">Send</button>
+        <button id="clear-chat-btn" class="btn-secondary" type="button">Clear</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

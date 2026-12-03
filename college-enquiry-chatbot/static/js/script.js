@@ -3,15 +3,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const userInput = document.getElementById("user-input");
   const chatMessages = document.getElementById("chat-messages");
   const clearBtn = document.getElementById("clear-chat-btn");
+  const collegeSelect = document.getElementById("college-select");
   const suggestionButtons = document.querySelectorAll(".suggestion-btn");
+
+  if (!chatForm || !userInput || !chatMessages) return;
 
   function appendMessage(role, text, metaText = "", suggestions = []) {
     const row = document.createElement("div");
     row.className = `msg-row ${role}`;
-
-    const avatar = document.createElement("div");
-    avatar.className = `avatar ${role === "user" ? "user-avatar" : "bot-avatar"}`;
-    avatar.textContent = role === "user" ? "You" : "AI";
 
     const bubble = document.createElement("div");
     bubble.className = `bubble ${role === "user" ? "user-bubble" : "bot-bubble"}`;
@@ -34,7 +33,6 @@ document.addEventListener("DOMContentLoaded", () => {
       wrap.style.display = "flex";
       wrap.style.flexWrap = "wrap";
       wrap.style.gap = "6px";
-
       suggestions.forEach((q) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -48,7 +46,6 @@ document.addEventListener("DOMContentLoaded", () => {
       bubble.appendChild(wrap);
     }
 
-    row.appendChild(avatar);
     row.appendChild(bubble);
     chatMessages.appendChild(row);
     chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -57,29 +54,30 @@ document.addEventListener("DOMContentLoaded", () => {
   async function sendQuestion(question) {
     const trimmed = question.trim();
     if (!trimmed) return;
-
     appendMessage("user", trimmed);
     userInput.value = "";
+
+    const collegeId = collegeSelect ? collegeSelect.value : "";
 
     try {
       const res = await fetch("/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: trimmed }),
+        body: JSON.stringify({ question: trimmed, college_id: collegeId || null }),
       });
       const data = await res.json();
       if (!res.ok) {
-        appendMessage("bot", data.error || "Unable to process request.");
+        appendMessage("bot", data.error || "Unable to process query.");
         return;
       }
-
+      const scopeLabel = data.college_name ? `[${data.college_name}] ` : "[General VTU] ";
+      const updatedNote = data.last_updated ? ` · Updated: ${data.last_updated.slice(0, 10)}` : "";
       const meta = data.is_fallback
-        ? `Cosine similarity: ${data.similarity} (below threshold)`
-        : `${data.category} · Cosine similarity: ${data.similarity}`;
-
+        ? `${scopeLabel}Cosine similarity: ${data.similarity} (fallback)`
+        : `${scopeLabel}${data.category} (${data.matched_source}) · Cosine similarity: ${data.similarity}${updatedNote}`;
       appendMessage("bot", data.answer, meta, data.suggestions || []);
     } catch {
-      appendMessage("bot", "Network error while contacting the Flask chatbot server.");
+      appendMessage("bot", "Network error contacting Flask backend.");
     }
   }
 
@@ -90,16 +88,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   suggestionButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const q = btn.getAttribute("data-question") || "";
-      sendQuestion(q);
+      sendQuestion(btn.getAttribute("data-question") || "");
     });
   });
 
-  clearBtn.addEventListener("click", () => {
-    chatMessages.innerHTML = "";
-    appendMessage(
-      "bot",
-      "Chat cleared. Ask any question about admissions, courses, campus facilities, or VTU academics."
-    );
-  });
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      chatMessages.innerHTML = "";
+      appendMessage("bot", "Chat cleared. Select a VTU college above and ask your question.");
+    });
+  }
 });

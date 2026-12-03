@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard — VTU Multi-College Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">Student Portal — {{ student.name }} ({{ student.usn }})</a>
+      <nav class="nav-links">
+        <a href="/colleges">Directory</a>
+        <a href="/chatbot">AI Chatbot</a>
+        <a href="/student/logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Selected VTU Institution</h2>
+      <form method="POST" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <select name="selected_college_id" style="max-width:520px;">
+          <option value="">General VTU Queries Only</option>
+          {% for c in colleges %}
+          <option value="{{ c.id }}" {% if student.selected_college_id == c.id %}selected{% endif %}>{{ c.name }} ({{ c.district }})</option>
+          {% endfor %}
+        </select>
+        <button class="btn-primary" type="submit">Save Selected College</button>
+      </form>
+      {% if selected_college %}
+        <p style="margin-top:12px;"><strong>{{ selected_college.name }}</strong> · {{ selected_college.address }} · {{ selected_college.website }}</p>
+        {% if courses %}
+          <p class="muted">Courses: {% for cr in courses %}{{ cr.course_name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+        {% endif %}
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Recent Chat History</h2>
+      <ul>
+        {% for h in history %}
+        <li><strong>[{{ h.college_name or "General VTU" }}] {{ h.question }}</strong> — {{ h.answer }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

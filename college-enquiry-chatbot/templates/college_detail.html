@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ college.name }} — VTU Profile</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">VTU Belagavi Multi-College Portal</a>
+      <nav class="nav-links">
+        <a href="/colleges">College Directory</a>
+        <a href="/chatbot?college_id={{ college.id }}">Ask AI Chatbot</a>
+        <a href="/student/login">Student Portal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <p class="muted">{{ college.district }} · {{ college.category }}</p>
+      <h1>{{ college.name }}</h1>
+      <p><strong>Address:</strong> {{ college.address }} | <strong>Contact:</strong> {{ college.contact_number }}</p>
+      <p><strong>Official Website:</strong> <a href="{{ college.website }}" target="_blank" rel="noreferrer">{{ college.website }}</a> | <strong>Last Updated:</strong> {{ college.updated_at[:10] }}</p>
+      <a class="btn-primary" href="/chatbot?college_id={{ college.id }}">Open Scoped Chatbot for {{ college.name }}</a>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Departments</h2>
+        {% if departments %}
+          <ul>{% for d in departments %}<li><strong>{{ d.code }}</strong> — {{ d.name }}</li>{% endfor %}</ul>
+        {% else %}
+          <p class="muted">Not yet published by College Admin. Verify at {{ college.website }}.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Courses Offered</h2>
+        {% if courses %}
+          <ul>{% for c in courses %}<li><strong>{{ c.course_name }}</strong> ({{ c.degree_type }}, {{ c.duration }})</li>{% endfor %}</ul>
+        {% else %}
+          <p class="muted">Not yet published by College Admin. Verify at {{ college.website }}.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Fee Structure</h2>
+        {% if fees %}
+          <ul>{% for f in fees %}<li><strong>{{ f.quota_category }}</strong> ({{ f.course_or_program }}): {{ f.annual_fee }}</li>{% endfor %}</ul>
+        {% else %}
+          <p class="muted">Not yet published by College Admin.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Facilities & Faculty</h2>
+        {% if facilities %}
+          <ul>{% for fac in facilities %}<li><strong>{{ fac.facility_type }}:</strong> {{ fac.details }}</li>{% endfor %}</ul>
+        {% else %}
+          <p class="muted">Facility details await College Admin verification.</p>
+        {% endif %}
+        {% if faculty %}
+          <h3>Faculty</h3>
+          <ul>{% for m in faculty %}<li>{{ m.name }} — {{ m.designation }} ({{ m.department_name }})</li>{% endfor %}</ul>
+        {% endif %}
+      </section>
+    </div>
+  </main>
+</body>
+</html>

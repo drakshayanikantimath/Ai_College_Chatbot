@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Login — VTU Multi-College Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">VTU Belagavi Multi-College Portal</a>
+      <nav class="nav-links">
+        <a href="/colleges">College Directory</a>
+        <a href="/chatbot">AI Chatbot</a>
+        <a href="/student/login">Student Portal</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container auth-box">
+    <section class="card">
+      <h1>{% if requires_setup %}Claim Initial Super Admin{% else %}Super Admin & College Admin Login{% endif %}</h1>
+      {% if error %}<div class="alert-error">{{ error }}</div>{% endif %}
+      <form method="POST" class="stack-form">
+        <input type="hidden" name="action" value="{% if requires_setup %}claim{% else %}login{% endif %}" />
+        <label>Username
+          <input type="text" name="username" required placeholder="superadmin or college admin username" />
+        </label>
+        <label>Password
+          <input type="password" name="password" required minlength="6" />
+        </label>
+        <button class="btn-primary" type="submit">{% if requires_setup %}Create Super Admin{% else %}Sign In{% endif %}</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

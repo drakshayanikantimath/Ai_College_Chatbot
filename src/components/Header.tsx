@@ -1,7 +1,7 @@
 import React from 'react';
 import { RotateCcw } from 'lucide-react';
 
-export type ActiveTab = 'chat' | 'directory' | 'admin' | 'source';
+export type ActiveTab = 'directory' | 'chat' | 'student' | 'admin' | 'source';
 
 interface HeaderProps {
   activeTab: ActiveTab;
@@ -10,9 +10,10 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string }> = [
-  { id: 'chat', label: 'Chat Assistant' },
-  { id: 'directory', label: 'FAQ Directory' },
-  { id: 'admin', label: 'Admin Console' },
+  { id: 'directory', label: 'College Directory' },
+  { id: 'chat', label: 'AI Chatbot' },
+  { id: 'student', label: 'Student Portal' },
+  { id: 'admin', label: 'Admin Portal' },
   { id: 'source', label: 'Flask Source' },
 ];
 
@@ -20,20 +21,15 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onNavigate, onNewChat
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line Brand Wordmark */}
         <button
           type="button"
-          onClick={() => onNavigate('chat')}
+          onClick={() => onNavigate('directory')}
           className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 rounded"
         >
           VTU CampusAssist
         </button>
 
-        {/* Zone 2: Clean Text Nav Links */}
-        <nav
-          aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-7"
-        >
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -53,7 +49,6 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onNavigate, onNewChat
           })}
         </nav>
 
-        {/* Zone 3: Single Primary Action */}
         <div className="flex items-center shrink-0">
           <button
             type="button"
@@ -66,7 +61,6 @@ export const Header: React.FC<HeaderProps> = ({ activeTab, onNavigate, onNewChat
         </div>
       </div>
 
-      {/* Mobile navigation row (visible below md breakpoint) */}
       <nav
         aria-label="Mobile navigation"
         className="flex md:hidden items-center gap-4 px-4 pb-2.5 overflow-x-auto border-t border-slate-100 pt-2"

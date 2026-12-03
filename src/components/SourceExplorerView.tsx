@@ -34,36 +34,33 @@ export const SourceExplorerView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Execution Guide */}
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-        <div className="flex items-start justify-between gap-4 flex-wrap">
-          <div className="space-y-1">
-            <h1 className="font-display text-2xl font-bold text-slate-900">
-              Python + Flask + SQLite Mini-Project Source Kit
-            </h1>
-            <p className="text-sm text-slate-600">
-              Complete VS Code project files for <code className="font-mono">college-enquiry-chatbot/</code> using Flask, SQLite, TF-IDF Vectorizer, and Cosine Similarity.
-            </p>
-          </div>
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl font-bold text-slate-900">
+            Python + Flask + SQLite Multi-College Source Code ({files.length} Files)
+          </h1>
+          <p className="text-sm text-slate-600">
+            Complete VS Code folder structure for <code className="font-mono">college-enquiry-chatbot/</code> featuring 14 SQLite tables, VTU Belagavi regional directory, Super Admin &amp; College Admin RBAC, Student college selection, and scoped TF-IDF + Cosine Similarity NLP.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
           <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-blue-900">
               <FolderTree className="w-4 h-4" aria-hidden="true" />
-              <span>01. Create Workspace</span>
+              <span>01. Open in VS Code</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Open <code className="font-mono">college-enquiry-chatbot</code> in Visual Studio Code with{' '}
+              Open <code className="font-mono">college-enquiry-chatbot/</code> containing{' '}
               <code className="font-mono">database/</code>, <code className="font-mono">templates/</code>, and{' '}
-              <code className="font-mono">static/</code> folders.
+              <code className="font-mono">static/</code>.
             </p>
           </div>
 
           <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-blue-900">
               <Terminal className="w-4 h-4" aria-hidden="true" />
-              <span>02. Install Dependencies</span>
+              <span>02. Install Python Libraries</span>
             </div>
             <pre className="text-xs font-mono text-slate-800 bg-white p-2 rounded border border-slate-200 overflow-x-auto">
               pip install -r requirements.txt
@@ -73,7 +70,7 @@ export const SourceExplorerView: React.FC = () => {
           <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-blue-900">
               <Terminal className="w-4 h-4" aria-hidden="true" />
-              <span>03. Initialize DB &amp; Run</span>
+              <span>03. Initialize SQLite &amp; Run</span>
             </div>
             <pre className="text-xs font-mono text-slate-800 bg-white p-2 rounded border border-slate-200 overflow-x-auto">
               {`python database.py\npython app.py`}
@@ -82,9 +79,8 @@ export const SourceExplorerView: React.FC = () => {
         </div>
       </section>
 
-      {/* File Browser & Code Viewer */}
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[540px]">
-        <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 p-4 space-y-2 bg-slate-50">
+        <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 p-4 space-y-2 bg-slate-50 max-h-[640px] overflow-y-auto">
           <h2 className="font-display text-sm font-semibold text-slate-900 px-2 pb-1">
             Project Files ({files.length})
           </h2>
@@ -100,9 +96,7 @@ export const SourceExplorerView: React.FC = () => {
                     type="button"
                     onClick={() => setSelectedPath(file.path)}
                     className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors flex items-start gap-2.5 ${
-                      active
-                        ? 'bg-blue-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-200/70'
+                      active ? 'bg-blue-900 text-white' : 'text-slate-700 hover:bg-slate-200/70'
                     }`}
                   >
                     <FileCode2
@@ -111,11 +105,7 @@ export const SourceExplorerView: React.FC = () => {
                     />
                     <div className="min-w-0">
                       <div className="text-xs font-mono font-semibold truncate">{file.path}</div>
-                      <div
-                        className={`text-xs truncate mt-0.5 ${
-                          active ? 'text-blue-100' : 'text-slate-500'
-                        }`}
-                      >
+                      <div className={`text-xs truncate mt-0.5 ${active ? 'text-blue-100' : 'text-slate-500'}`}>
                         {file.description}
                       </div>
                     </div>
@@ -156,7 +146,7 @@ export const SourceExplorerView: React.FC = () => {
                 </button>
               </div>
 
-              <pre className="flex-1 p-5 overflow-auto text-xs font-mono leading-relaxed text-slate-800 bg-slate-50/70 max-h-[560px]">
+              <pre className="flex-1 p-5 overflow-auto text-xs font-mono leading-relaxed text-slate-800 bg-slate-50/70 max-h-[580px]">
                 <code>{selectedFile.content}</code>
               </pre>
             </>

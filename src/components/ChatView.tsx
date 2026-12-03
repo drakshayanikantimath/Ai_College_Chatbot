@@ -1,65 +1,109 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AlertCircle,
-  ArrowUpRight,
+  BookOpen,
   Building2,
+  ExternalLink,
+  Globe,
+  MapPin,
+  Phone,
   Send,
   Trash2,
   User,
 } from 'lucide-react';
-import type { ChatResponsePayload, CollegeConfig, FaqCategory, FaqItem } from '../types.ts';
+import chatbotAvatar from '../assets/images/chatbot_emblem_avatar_1796274104909.jpg';
+import type {
+  ChatResponsePayload,
+  CollegeFullProfile,
+  CollegeRecord,
+  VtuAcademicRecord,
+} from '../types.ts';
 
 export interface ChatMessage {
   id: string;
   role: 'user' | 'bot';
   text: string;
-  matchedQuestion?: string | null;
-  category?: FaqCategory | null;
-  similarity?: number;
-  isFallback?: boolean;
-  preprocessedTokens?: string[];
-  suggestions?: Array<{ id: number; question: string; category: FaqCategory }>;
   timestamp: string;
+  meta?: {
+    collegeName?: string | null;
+    category?: string | null;
+    matchedSource?: string | null;
+    similarity?: number;
+    isFallback?: boolean;
+    lastUpdated?: string | null;
+    suggestions?: Array<{ id: number; question: string; category: string }>;
+  };
 }
 
 interface ChatViewProps {
-  config: CollegeConfig;
-  faqs: FaqItem[];
-  categories: FaqCategory[];
+  colleges: CollegeRecord[];
+  selectedCollegeId: number | null;
+  onSelectCollegeId: (id: number | null) => void;
+  vtuInfo: VtuAcademicRecord[];
   messages: ChatMessage[];
   onMessagesChange: React.Dispatch<React.SetStateAction<ChatMessage[]>>;
   onClearChat: () => void;
+  studentToken: string | null;
+  studentName: string | null;
   queuedQuestion: string | null;
   onConsumeQueuedQuestion: () => void;
+  onBrowseDirectory: () => void;
+  onOpenStudentPortal: () => void;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
-  config,
-  faqs,
-  categories,
+  colleges,
+  selectedCollegeId,
+  onSelectCollegeId,
+  vtuInfo,
   messages,
   onMessagesChange,
   onClearChat,
+  studentToken,
+  studentName,
   queuedQuestion,
   onConsumeQueuedQuestion,
+  onBrowseDirectory,
+  onOpenStudentPortal,
 }) => {
   const [input, setInput] = useState('');
-  const [isSending, setIsSending] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<'All' | FaqCategory>('All');
-  const [bannerImgError, setBannerImgError] = useState(false);
-  const [avatarImgError, setAvatarImgError] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const [sending, setSending] = useState(false);
+  const [collegeProfile, setCollegeProfile] = useState<CollegeFullProfile | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const selectedCollege = colleges.find((c) => c.id === selectedCollegeId) ?? null;
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isSending]);
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages, sending]);
 
-  const sendQuestion = async (rawText: string) => {
-    const trimmed = rawText.trim();
-    if (!trimmed || isSending) return;
+  useEffect(() => {
+    if (!selectedCollegeId) {
+      setCollegeProfile(null);
+      return;
+    }
+    let active = true;
+    const loadProfile = async () => {
+      try {
+        const res = await fetch(`/api/colleges/${selectedCollegeId}`);
+        if (res.ok && active) {
+          setCollegeProfile((await res.json()) as CollegeFullProfile);
+        }
+      } catch {
+        // Ignore network error
+      }
+    };
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [selectedCollegeId]);
+
+  const sendQuery = async (questionText: string) => {
+    const trimmed = questionText.trim();
+    if (!trimmed || sending) return;
 
     const userMsg: ChatMessage = {
-      id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `user-${Date.now()}`,
       role: 'user',
       text: trimmed,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -67,242 +111,138 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
     onMessagesChange((prev) => [...prev, userMsg]);
     setInput('');
-    setIsSending(true);
+    setSending(true);
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (studentToken) headers.Authorization = `Bearer ${studentToken}`;
+
       const res = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: trimmed }),
+        headers,
+        body: JSON.stringify({ question: trimmed, collegeId: selectedCollegeId }),
       });
       const data = (await res.json()) as ChatResponsePayload & { error?: string };
 
-      if (!res.ok) {
-        onMessagesChange((prev) => [
-          ...prev,
-          {
-            id: `bot-err-${Date.now()}`,
-            role: 'bot',
-            text: data.error || 'Unable to process your question right now.',
-            isFallback: true,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          },
-        ]);
-        return;
-      }
-
       const botMsg: ChatMessage = {
-        id: `bot-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: `bot-${Date.now()}`,
         role: 'bot',
-        text: data.answer,
-        matchedQuestion: data.matchedQuestion,
-        category: data.category,
-        similarity: data.similarity,
-        isFallback: data.isFallback,
-        preprocessedTokens: data.preprocessedTokens,
-        suggestions: data.suggestions,
+        text: res.ok
+          ? data.answer
+          : data.error || 'Unable to process your question right now.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        meta: res.ok
+          ? {
+              collegeName: data.collegeName,
+              category: data.category,
+              matchedSource: data.matchedSource,
+              similarity: data.similarity,
+              isFallback: data.isFallback,
+              lastUpdated: data.lastUpdated,
+              suggestions: data.suggestions,
+            }
+          : undefined,
       };
       onMessagesChange((prev) => [...prev, botMsg]);
     } catch {
       onMessagesChange((prev) => [
         ...prev,
         {
-          id: `bot-net-${Date.now()}`,
+          id: `err-${Date.now()}`,
           role: 'bot',
-          text: 'Network error while connecting to the chatbot engine. Please try again.',
-          isFallback: true,
+          text: 'Network error communicating with the SQLite NLP backend.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
     } finally {
-      setIsSending(false);
+      setSending(false);
     }
   };
 
   useEffect(() => {
     if (queuedQuestion) {
-      const q = queuedQuestion;
+      void sendQuery(queuedQuestion);
       onConsumeQueuedQuestion();
-      void sendQuestion(q);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queuedQuestion]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    void sendQuestion(input);
-  };
-
-  const suggestedFaqs = (
-    selectedCategory === 'All'
-      ? [
-          faqs.find((f) => f.category === 'College Information'),
-          faqs.find((f) => f.category === 'Admissions'),
-          faqs.find((f) => f.category === 'Courses & Departments'),
-          faqs.find((f) => f.category === 'VTU Academics'),
-          faqs.find((f) => f.question.toLowerCase().includes('cie')),
-          faqs.find((f) => f.question.toLowerCase().includes('sgpa')),
-          faqs.find((f) => f.category === 'Examinations & Results'),
-          faqs.find((f) => f.category === 'Facilities & Campus'),
-        ].filter((item): item is FaqItem => Boolean(item))
-      : faqs.filter((f) => f.category === selectedCategory).slice(0, 8)
-  ).slice(0, 8);
+  const quickPrompts = selectedCollege
+    ? [
+        'What courses are available in my college?',
+        'What are the departments available?',
+        'What is the fee structure?',
+        'What are the campus facilities?',
+        'What is the minimum attendance requirement in VTU?',
+        'How are SGPA and CGPA calculated in VTU?',
+      ]
+    : [
+        'What is the minimum attendance requirement in VTU?',
+        'What are CIE and SEE in VTU?',
+        'How are SGPA and CGPA calculated in VTU?',
+        'What is the passing criteria in VTU exams?',
+        'How can I check VTU semester exam results?',
+        'How do backlog or arrear examinations work in VTU?',
+      ];
 
   return (
-    <div className="space-y-6">
-      {/* Institution Overview Banner */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-5">
-          <div className="space-y-2.5">
-            <p className="text-xs font-medium text-blue-900">
-              {config.location} · {config.vtuAffiliation}
-            </p>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight text-balance">
-              {config.collegeName} — AI College Enquiry Desk
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 max-w-2xl leading-relaxed">
-              Instant answers for students, parents, and applicants powered by TF-IDF vectorization and Cosine Similarity matching. Verify scheme-specific VTU rules against official Belagavi circulars.
-            </p>
-          </div>
-
-          <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-600">
-            <span>
-              <strong className="font-semibold text-slate-900 tabular-nums">{faqs.length}</strong> Indexed FAQs
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              <strong className="font-semibold text-slate-900 tabular-nums">{categories.length}</strong> Academic Categories
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              Scheme: <strong className="font-semibold text-slate-900">{config.shortName} / {config.vtuScheme.split('(')[0].trim()}</strong>
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">
-              Threshold ≥ {config.similarityThreshold.toFixed(2)}
-            </span>
-          </div>
+    <div className="space-y-5">
+      {/* College Selection Context Bar */}
+      <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1 flex-1 min-w-0">
+          <label htmlFor="chat-college-select" className="block text-xs font-semibold uppercase tracking-wide text-blue-900">
+            Active Institution Context (Strictly Scoped Chatbot Queries)
+          </label>
+          <select
+            id="chat-college-select"
+            value={selectedCollegeId ?? ''}
+            onChange={(e) => onSelectCollegeId(e.target.value ? Number(e.target.value) : null)}
+            className="w-full px-3.5 py-2.5 text-sm font-medium border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-900"
+          >
+            <option value="">General VTU Academic Regulations (No Specific College Selected)</option>
+            {colleges.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} ({c.district})
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="lg:col-span-4 relative min-h-[190px] lg:min-h-full bg-slate-100 border-t lg:border-t-0 lg:border-l border-slate-200">
-          {!bannerImgError ? (
-            <img
-              src="/src/assets/images/college_campus_banner_1796274103367.jpg"
-              alt={`${config.collegeName} engineering campus building`}
-              referrerPolicy="no-referrer"
-              onError={() => setBannerImgError(true)}
-              className="w-full h-full object-cover lg:absolute lg:inset-0"
-            />
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center p-6 text-slate-500 bg-slate-100">
-              <Building2 className="w-10 h-10 mb-2 text-blue-900" aria-hidden="true" />
-              <span className="text-sm font-medium text-slate-700 text-center">{config.collegeName}</span>
-            </div>
-          )}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onBrowseDirectory}
+            className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+          >
+            Browse Directory ({colleges.length})
+          </button>
+          <button
+            type="button"
+            onClick={onOpenStudentPortal}
+            className="px-3.5 py-2 text-xs font-semibold text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
+          >
+            {studentName ? `Student: ${studentName}` : 'Student Login'}
+          </button>
         </div>
       </section>
 
-      {/* Main Two-Column Chatbot Workspace */}
+      {/* Chat Workspace Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Sidebar: Suggested Questions & Configurable Notice */}
-        <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-5">
-          <div>
-            <h2 className="font-display text-base font-semibold text-slate-900">
-              Suggested Questions
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Filter by topic or click a prompt to run live NLP matching.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter suggested questions">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('All')}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                selectedCategory === 'All'
-                  ? 'bg-blue-900 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              All Topics
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  selectedCategory === cat
-                    ? 'bg-blue-900 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {cat.split(' ')[0]}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-2">
-            {suggestedFaqs.map((faq) => (
-              <button
-                key={faq.id}
-                type="button"
-                onClick={() => void sendQuestion(faq.question)}
-                disabled={isSending}
-                className="w-full text-left p-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-white hover:border-blue-800 transition-colors group"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-xs font-medium text-blue-900">{faq.category}</span>
-                  <ArrowUpRight
-                    className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-900 shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                </div>
-                <p className="text-sm text-slate-800 mt-1 leading-snug">{faq.question}</p>
-              </button>
-            ))}
-          </div>
-
-          <div className="pt-4 border-t border-slate-200 space-y-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-800">
-              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>VTU Circular Verification Notice</span>
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">{config.vtuCircularNote}</p>
-            <p className="text-xs text-slate-500 pt-1">
-              Helpdesk: {config.contactPhone} · {config.contactEmail}
-            </p>
-          </div>
-        </aside>
-
-        {/* Right Main Chat Stage */}
-        <section
-          aria-label="College enquiry chatbot conversation"
-          className="lg:col-span-8 bg-white border border-slate-200 rounded-xl flex flex-col h-[660px] overflow-hidden"
-        >
-          {/* Chat Window Header */}
+        {/* Main Chat Panel */}
+        <section className="lg:col-span-8 bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col h-[610px]">
           <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-4 bg-white">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-lg border border-slate-200 overflow-hidden bg-slate-50 shrink-0 flex items-center justify-center">
-                {!avatarImgError ? (
-                  <img
-                    src="/src/assets/images/chatbot_emblem_avatar_1796274104909.jpg"
-                    alt="VTU CampusAssist emblem"
-                    referrerPolicy="no-referrer"
-                    onError={() => setAvatarImgError(true)}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="text-xs font-bold text-blue-900">AI</span>
-                )}
-              </div>
+              <img
+                src={chatbotAvatar}
+                alt="VTU AI Chatbot Avatar"
+                className="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0"
+              />
               <div className="min-w-0">
-                <h2 className="font-display text-sm sm:text-base font-semibold text-slate-900 truncate">
-                  {config.shortName} Enquiry Assistant
-                </h2>
+                <h1 className="font-display text-sm font-bold text-slate-900 truncate">
+                  {selectedCollege ? selectedCollege.name : 'VTU Belagavi Academic Enquiry Assistant'}
+                </h1>
                 <p className="text-xs text-slate-500 truncate">
-                  TF-IDF Vectorizer · Cosine Similarity NLP
+                  TF-IDF &amp; Cosine Similarity · {selectedCollege ? `${selectedCollege.district} District` : 'University-wide VTU Rules'}
                 </p>
               </div>
             </div>
@@ -310,145 +250,222 @@ export const ChatView: React.FC<ChatViewProps> = ({
             <button
               type="button"
               onClick={onClearChat}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-red-700 hover:bg-red-50 rounded-lg transition-colors shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Clear Chat</span>
+              <span>Clear</span>
             </button>
           </div>
 
-          {/* Scrollable Message Thread */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-5 bg-slate-50/60">
-            {messages.map((msg) => {
-              const isUser = msg.role === 'user';
-              return (
+          <div ref={scrollRef} className="flex-1 overflow-y-auto p-5 space-y-4 bg-slate-50/50">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+              >
+                {m.role === 'bot' && (
+                  <img
+                    src={chatbotAvatar}
+                    alt="Chatbot"
+                    className="w-8 h-8 rounded-lg object-cover border border-slate-200 shrink-0 mt-0.5"
+                  />
+                )}
+
                 <div
-                  key={msg.id}
-                  className={`flex gap-3 items-start ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+                  className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                    m.role === 'user'
+                      ? 'bg-blue-900 text-white rounded-br-sm'
+                      : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
+                  }`}
                 >
+                  <p className="whitespace-pre-line">{m.text}</p>
+
                   <div
-                    className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center border ${
-                      isUser
-                        ? 'bg-blue-900 border-blue-900 text-white'
-                        : 'bg-white border-slate-200 text-blue-900 overflow-hidden'
+                    className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] ${
+                      m.role === 'user' ? 'text-blue-200' : 'text-slate-500'
                     }`}
                   >
-                    {isUser ? (
-                      <User className="w-4 h-4" aria-hidden="true" />
-                    ) : !avatarImgError ? (
-                      <img
-                        src="/src/assets/images/chatbot_emblem_avatar_1796274104909.jpg"
-                        alt="Assistant"
-                        referrerPolicy="no-referrer"
-                        onError={() => setAvatarImgError(true)}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-xs font-bold">AI</span>
+                    <span>{m.timestamp}</span>
+                    {m.meta?.collegeName && <span>Scope: {m.meta.collegeName}</span>}
+                    {m.meta?.matchedSource && <span>Source: {m.meta.matchedSource}</span>}
+                    {typeof m.meta?.similarity === 'number' && m.meta.similarity > 0 && (
+                      <span className="font-mono tabular-nums">
+                        Cosine: {m.meta.similarity.toFixed(4)}
+                      </span>
+                    )}
+                    {m.meta?.lastUpdated && (
+                      <span>Updated: {m.meta.lastUpdated.slice(0, 10)}</span>
                     )}
                   </div>
 
-                  <div className={`max-w-[85%] sm:max-w-[78%] space-y-2 ${isUser ? 'items-end flex flex-col' : ''}`}>
-                    <div
-                      className={`px-4 py-3 rounded-xl text-sm leading-relaxed ${
-                        isUser
-                          ? 'bg-blue-900 text-white'
-                          : 'bg-white border border-slate-200 text-slate-800'
-                      }`}
-                    >
-                      <p className="whitespace-pre-line">{msg.text}</p>
+                  {m.meta?.suggestions && m.meta.suggestions.length > 0 && (
+                    <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
+                      {m.meta.suggestions.map((sug) => (
+                        <button
+                          key={`${m.id}-${sug.id}-${sug.question}`}
+                          type="button"
+                          onClick={() => void sendQuery(sug.question)}
+                          className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-900 rounded-md transition-colors text-left"
+                        >
+                          {sug.question}
+                        </button>
+                      ))}
                     </div>
+                  )}
+                </div>
 
-                    {/* Unboxed Metadata & NLP Telemetry Line */}
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 px-1">
-                      <span className="tabular-nums">{msg.timestamp}</span>
-                      {!isUser && typeof msg.similarity === 'number' && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span>
-                            {msg.isFallback
-                              ? 'Fallback response'
-                              : msg.category || 'Matched FAQ'}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums">
-                            Cosine Score: {msg.similarity.toFixed(4)}
-                          </span>
-                        </>
-                      )}
-                      {!isUser && msg.preprocessedTokens && msg.preprocessedTokens.length > 0 && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono">
-                            Tokens: {msg.preprocessedTokens.slice(0, 5).join(', ')}
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Related Follow-Up Questions */}
-                    {!isUser && msg.suggestions && msg.suggestions.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {msg.suggestions.map((sug) => (
-                          <button
-                            key={sug.id}
-                            type="button"
-                            onClick={() => void sendQuestion(sug.question)}
-                            disabled={isSending}
-                            className="text-left text-xs px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 hover:border-blue-800 hover:text-blue-900 transition-colors"
-                          >
-                            {sug.question}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                {m.role === 'user' && (
+                  <div className="w-8 h-8 rounded-lg bg-slate-200 flex items-center justify-center shrink-0 mt-0.5">
+                    <User className="w-4 h-4 text-slate-700" aria-hidden="true" />
                   </div>
-                </div>
-              );
-            })}
+                )}
+              </div>
+            ))}
 
-            {isSending && (
-              <div className="flex gap-3 items-start">
-                <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-xs font-bold text-blue-900 shrink-0">
-                  AI
-                </div>
-                <div className="px-4 py-3 rounded-xl bg-white border border-slate-200 text-sm text-slate-500">
-                  Preprocessing query and computing TF-IDF cosine similarity...
-                </div>
+            {sending && (
+              <div className="flex items-center gap-2 text-xs text-slate-500 pl-11">
+                Computing TF-IDF vectors &amp; cosine similarity...
               </div>
             )}
-
-            <div ref={messagesEndRef} />
           </div>
 
-          {/* Chat Input Form */}
+          {/* Quick Prompts */}
+          <div className="px-4 py-2.5 border-t border-slate-100 bg-white flex items-center gap-2 overflow-x-auto">
+            <span className="text-xs font-medium text-slate-500 shrink-0">Try asking:</span>
+            {quickPrompts.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => void sendQuery(prompt)}
+                className="text-xs px-2.5 py-1 bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-900 rounded-md whitespace-nowrap shrink-0 transition-colors"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
           <form
-            onSubmit={handleSubmit}
-            className="p-4 border-t border-slate-200 bg-white flex items-center gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void sendQuery(input);
+            }}
+            className="p-3.5 border-t border-slate-200 bg-white flex items-center gap-2.5"
           >
-            <label htmlFor="chatbot-question-input" className="sr-only">
-              Ask a college or VTU academic question
-            </label>
             <input
-              id="chatbot-question-input"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about admissions, fees, VTU attendance, CIE/SEE, SGPA, revaluation..."
-              maxLength={500}
-              disabled={isSending}
-              className="flex-1 min-h-[44px] px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-blue-800 focus:ring-2 focus:ring-blue-800/15"
+              placeholder={
+                selectedCollege
+                  ? `Ask about ${selectedCollege.name} or VTU rules...`
+                  : 'Ask about VTU attendance, CIE/SEE, SGPA/CGPA, or select a college...'
+              }
+              className="flex-1 px-4 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-900"
             />
             <button
               type="submit"
-              disabled={isSending || !input.trim()}
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-900 hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-900"
+              disabled={sending || !input.trim()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-blue-900 hover:bg-blue-800 disabled:opacity-50 rounded-lg transition-colors shrink-0"
             >
-              <span>Send</span>
               <Send className="w-4 h-4" aria-hidden="true" />
+              <span>Send</span>
             </button>
           </form>
         </section>
+
+        {/* Right Context Panel: Verified Selected College Info + VTU Academic Rules */}
+        <aside className="lg:col-span-4 space-y-5">
+          {selectedCollege ? (
+            <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-900">
+                <Building2 className="w-4 h-4" aria-hidden="true" />
+                <span>Verified Institution Profile</span>
+              </div>
+              <h2 className="font-display text-base font-bold text-slate-900 leading-snug">
+                {selectedCollege.name}
+              </h2>
+              <div className="space-y-2 text-xs text-slate-600">
+                <p className="flex items-start gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{selectedCollege.address}</span>
+                </p>
+                <p className="flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  <span>{selectedCollege.contactNumber}</span>
+                </p>
+                <p className="flex items-center gap-1.5 truncate">
+                  <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                  <a
+                    href={selectedCollege.website}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-blue-900 underline inline-flex items-center gap-1 truncate"
+                  >
+                    <span className="truncate">{selectedCollege.website}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  </a>
+                </p>
+              </div>
+
+              {collegeProfile && (
+                <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2 rounded bg-slate-50 border border-slate-100">
+                    <div className="text-slate-500">Departments</div>
+                    <div className="font-bold text-slate-900 tabular-nums">
+                      {collegeProfile.departments.length}
+                    </div>
+                  </div>
+                  <div className="p-2 rounded bg-slate-50 border border-slate-100">
+                    <div className="text-slate-500">Courses</div>
+                    <div className="font-bold text-slate-900 tabular-nums">
+                      {collegeProfile.courses.length}
+                    </div>
+                  </div>
+                  <div className="p-2 rounded bg-slate-50 border border-slate-100">
+                    <div className="text-slate-500">Fee Records</div>
+                    <div className="font-bold text-slate-900 tabular-nums">
+                      {collegeProfile.fees.length}
+                    </div>
+                  </div>
+                  <div className="p-2 rounded bg-slate-50 border border-slate-100">
+                    <div className="text-slate-500">Faculty</div>
+                    <div className="font-bold text-slate-900 tabular-nums">
+                      {collegeProfile.faculty.length}
+                    </div>
+                  </div>
+                </div>
+              )}
+              <p className="text-[11px] text-slate-500">
+                Record updated: {selectedCollege.updatedAt.slice(0, 10)} · Strictly isolated from other colleges.
+              </p>
+            </section>
+          ) : (
+            <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-900">
+                <Building2 className="w-4 h-4" aria-hidden="true" />
+                <span>Multi-College Isolation Active</span>
+              </div>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Select any of the {colleges.length} VTU Belagavi regional colleges above to scope chatbot responses specifically to that institution’s verified profile, courses, departments, fees, and facilities.
+              </p>
+            </section>
+          )}
+
+          <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-blue-900">
+              <BookOpen className="w-4 h-4" aria-hidden="true" />
+              <span>VTU Belagavi Academic Rules</span>
+            </div>
+            <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+              {vtuInfo.slice(0, 5).map((item) => (
+                <div key={item.id} className="pb-2.5 border-b border-slate-100 last:border-b-0 last:pb-0">
+                  <div className="text-xs font-semibold text-slate-900">{item.topic}</div>
+                  <p className="text-xs text-slate-600 mt-0.5 line-clamp-2">{item.details}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        </aside>
       </div>
     </div>
   );

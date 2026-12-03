@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Registration — VTU Multi-College Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">VTU Belagavi Multi-College Portal</a>
+      <nav class="nav-links">
+        <a href="/colleges">College Directory</a>
+        <a href="/student/login">Student Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container auth-box">
+    <section class="card">
+      <h1>Student Registration</h1>
+      {% if error %}<div class="alert-error">{{ error }}</div>{% endif %}
+      <form method="POST" class="stack-form">
+        <input type="text" name="name" required placeholder="Full Name" />
+        <input type="text" name="usn" required placeholder="VTU USN (e.g. 2GI22CS001)" />
+        <input type="email" name="email" required placeholder="Email Address" />
+        <label>Select Your VTU College
+          <select name="selected_college_id">
+            <option value="">General VTU (Select later)</option>
+            {% for c in colleges %}<option value="{{ c.id }}">{{ c.name }} ({{ c.district }})</option>{% endfor %}
+          </select>
+        </label>
+        <input type="password" name="password" required minlength="6" placeholder="Password (6+ characters)" />
+        <button class="btn-primary" type="submit">Register & Open Dashboard</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

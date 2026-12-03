@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin Dashboard — VTU Belagavi</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">VTU Super Admin Governance</a>
+      <nav class="nav-links">
+        <a href="/colleges">Directory ({{ colleges|length }})</a>
+        <a href="/admin/logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="grid-2">
+      <section class="card">
+        <h2>Add VTU Institution</h2>
+        <form method="POST" class="stack-form">
+          <input type="hidden" name="form_type" value="add_college" />
+          <input type="text" name="name" required placeholder="Official College Name" />
+          <input type="text" name="district" required placeholder="District (e.g. Belagavi)" />
+          <input type="text" name="location" required placeholder="City / Location" />
+          <input type="text" name="address" placeholder="Address" />
+          <input type="text" name="contact_number" placeholder="Phone Number" />
+          <input type="text" name="website" placeholder="https://..." />
+          <input type="text" name="category" value="Affiliated Engineering College" />
+          <button class="btn-primary" type="submit">Add Institution</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Provision College Admin</h2>
+        <form method="POST" class="stack-form">
+          <input type="hidden" name="form_type" value="create_college_admin" />
+          <select name="college_id" required>
+            {% for c in colleges %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+          </select>
+          <input type="text" name="username" required placeholder="College Admin Username" />
+          <input type="email" name="email" placeholder="Official Email" />
+          <input type="password" name="password" required minlength="6" placeholder="Password (6+ chars)" />
+          <button class="btn-primary" type="submit">Create College Admin</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Manage Institutions & Assigned Admins</h2>
+      <table>
+        <thead><tr><th>College</th><th>District</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for c in colleges %}
+          <tr>
+            <td>{{ c.name }}</td>
+            <td>{{ c.district }}</td>
+            <td><a class="btn-secondary" href="/college-admin/{{ c.id }}">Manage College</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>College Update History</h2>
+      <table>
+        <thead><tr><th>Time</th><th>Admin</th><th>Table</th><th>Summary</th></tr></thead>
+        <tbody>
+          {% for u in updates %}
+          <tr><td>{{ u.updated_at[:19] }}</td><td>{{ u.admin_username }} ({{ u.admin_role }})</td><td>{{ u.table_name }}</td><td>{{ u.summary }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

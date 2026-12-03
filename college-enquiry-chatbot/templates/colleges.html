@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VTU Belagavi College Directory</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">VTU Belagavi Multi-College Portal</a>
+      <nav class="nav-links">
+        <a href="/">Home</a>
+        <a href="/colleges" class="active">College Directory</a>
+        <a href="/chatbot">AI Chatbot</a>
+        <a href="/student/login">Student Portal</a>
+        <a href="/admin/login">Admin Login</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h1>VTU Belagavi Regional College Directory</h1>
+      <form method="GET" action="/colleges" class="grid-3" style="margin-top:16px;">
+        <input type="text" name="search" value="{{ search }}" placeholder="Search your college name..." />
+        <select name="district">
+          <option value="All">All Districts</option>
+          {% for d in districts %}
+          <option value="{{ d }}" {% if selected_district == d %}selected{% endif %}>{{ d }}</option>
+          {% endfor %}
+        </select>
+        <div style="display:flex; gap:8px;">
+          <select name="category">
+            <option value="All">All Categories</option>
+            {% for cat in categories %}
+            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn-primary" type="submit">Filter</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="grid-2">
+      {% for col in colleges %}
+      <article class="card">
+        <p class="muted" style="margin:0 0 6px 0;">{{ col.district }} · {{ col.category }}</p>
+        <h3 style="margin:0 0 8px 0;">{{ col.name }}</h3>
+        <p class="muted" style="margin:0 0 6px 0;">{{ col.address }}</p>
+        <p class="muted" style="margin:0 0 12px 0;">Phone: {{ col.contact_number }} · Website: {{ col.website }}</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <a class="btn-secondary" href="/colleges/{{ col.id }}">View Profile</a>
+          <a class="btn-primary" href="/chatbot?college_id={{ col.id }}">Ask AI About This College</a>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>

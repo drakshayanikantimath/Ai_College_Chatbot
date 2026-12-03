@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>College Admin — {{ college.name }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/">College Admin Dashboard</a>
+      <nav class="nav-links">
+        <a href="/colleges/{{ college.id }}">Public Profile</a>
+        <a href="/chatbot?college_id={{ college.id }}">Test Scoped Chatbot</a>
+        <a href="/admin/logout">Logout</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h1>{{ college.name }}</h1>
+      <p class="muted">{{ college.district }} · Last Updated: {{ college.updated_at[:19] }} UTC. All changes reflect immediately in the AI Chatbot.</p>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>Update College Profile</h2>
+        <form method="POST" class="stack-form">
+          <input type="hidden" name="form_type" value="update_profile" />
+          <input type="text" name="college_code" value="{{ college.college_code }}" placeholder="KEA/VTU Code" />
+          <input type="text" name="address" value="{{ college.address }}" placeholder="Address" />
+          <input type="text" name="contact_number" value="{{ college.contact_number }}" placeholder="Phone" />
+          <input type="text" name="email" value="{{ college.email }}" placeholder="Email" />
+          <input type="text" name="website" value="{{ college.website }}" placeholder="Website" />
+          <input type="text" name="establishment_year" value="{{ college.establishment_year }}" placeholder="Establishment Year" />
+          <button class="btn-primary" type="submit">Save Profile</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Add Course & Fee Entry</h2>
+        <form method="POST" class="stack-form" style="margin-bottom:16px;">
+          <input type="hidden" name="form_type" value="add_course" />
+          <input type="text" name="course_name" required placeholder="Course Name (e.g. B.E. in CSE)" />
+          <input type="text" name="branch" required placeholder="Branch" />
+          <input type="text" name="intake" placeholder="Sanctioned Intake" />
+          <button class="btn-primary" type="submit">Add Course</button>
+        </form>
+        <form method="POST" class="stack-form">
+          <input type="hidden" name="form_type" value="add_fee" />
+          <input type="text" name="quota_category" required placeholder="Quota (KCET / COMEDK / Management)" />
+          <input type="text" name="course_or_program" value="B.E." />
+          <input type="text" name="annual_fee" required placeholder="Annual Fee (e.g. ₹1,07,000)" />
+          <button class="btn-secondary" type="submit">Add Fee Record</button>
+        </form>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Audit Log (College_Update_History)</h2>
+      <ul>{% for u in updates %}<li>{{ u.updated_at[:19] }} — {{ u.table_name }} ({{ u.action }}): {{ u.summary }}</li>{% endfor %}</ul>
+    </section>
+  </main>
+</body>
+</html>

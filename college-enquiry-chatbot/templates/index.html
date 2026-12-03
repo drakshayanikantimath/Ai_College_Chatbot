@@ -3,80 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{ config.college_name }} — VTU AI Enquiry Chatbot</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <title>VTU Belagavi Multi-College AI Enquiry Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">{{ config.short_name }} CampusAssist</div>
+      <a class="brand" href="/">VTU Belagavi Multi-College Portal</a>
       <nav class="nav-links">
-        <a href="{{ url_for('index') }}" class="active">Chatbot</a>
-        <a href="{{ url_for('login') }}">Admin Portal</a>
+        <a href="/" class="active">Home</a>
+        <a href="/colleges">College Directory</a>
+        <a href="/chatbot">AI Chatbot</a>
+        <a href="/student/login">Student Portal</a>
+        <a href="/admin/login">Admin Login</a>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <section class="hero-strip">
-      <div>
-        <h1>{{ config.college_name }} — AI College Enquiry Chatbot</h1>
-        <p class="subtitle">
-          {{ config.location }} · Affiliated to VTU, Belagavi · {{ config.vtu_scheme }}
-        </p>
+    <section class="card">
+      <h1>AI-Based Multi-College Enquiry Chatbot for VTU-Affiliated Engineering Colleges</h1>
+      <p class="muted">
+        Explore {{ colleges_count }} verified institutions under Visvesvaraya Technological University (VTU), Belagavi Regional Centre across {{ districts|length }} districts, or ask college-scoped questions powered by TF-IDF and Cosine Similarity.
+      </p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:16px;">
+        <a class="btn-primary" href="/colleges">Browse VTU College Directory</a>
+        <a class="btn-secondary" href="/chatbot">Launch Multi-College AI Chatbot</a>
+        <a class="btn-secondary" href="/student/register">Student Registration</a>
       </div>
-      <button type="button" id="clear-chat-btn" class="btn-secondary">Clear Chat</button>
     </section>
 
-    <div class="chat-layout">
-      <aside class="suggestions-panel">
-        <h2>Suggested Enquiries</h2>
-        <p class="muted">Click any question to test TF-IDF + Cosine Similarity matching:</p>
-        <div class="suggestion-list">
-          {% for item in sample_faqs %}
-          <button
-            type="button"
-            class="suggestion-btn"
-            data-question="{{ item.question }}"
-          >
-            <span class="suggestion-cat">{{ item.category }}</span>
-            <span>{{ item.question }}</span>
-          </button>
-          {% endfor %}
-        </div>
-        <div class="notice-box">
-          <strong>VTU Circular Notice</strong>
-          <p>{{ config.vtu_circular_note }}</p>
-        </div>
-      </aside>
-
-      <section class="chat-window">
-        <div id="chat-messages" class="chat-messages">
-          <div class="msg-row bot">
-            <div class="avatar bot-avatar" aria-hidden="true">AI</div>
-            <div class="bubble bot-bubble">
-              <p>
-                Welcome to the <strong>{{ config.college_name }}</strong> Enquiry Desk. Ask me anything about admissions, courses, campus facilities, or VTU academics (attendance, CIE/SEE, SGPA/CGPA, revaluation, results).
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <form id="chat-form" class="chat-input-bar">
-          <input
-            type="text"
-            id="user-input"
-            name="question"
-            placeholder="Ask a question (e.g., What is the minimum attendance in VTU?)..."
-            autocomplete="off"
-            required
-          />
-          <button type="submit" id="send-btn" class="btn-primary">Send</button>
-        </form>
-      </section>
-    </div>
+    <section class="card">
+      <h2>Districts Covered Under VTU Belagavi Regional Centre</h2>
+      <p class="muted">{{ districts | join(" · ") }}</p>
+    </section>
   </main>
-
-  <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>
